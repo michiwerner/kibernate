@@ -21,8 +21,8 @@ jobs:
     steps:
       - name: checkout
         uses: actions/checkout@v3
-      - name: install minikube
-        run: curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64 && mv minikube-linux-amd64 /usr/local/bin/minikube && chmod +x /usr/local/bin/minikube
+      - name: install kind
+        run: curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.24.0/kind-linux-amd64 && chmod +x ./kind && sudo mv ./kind /usr/local/bin/kind
       - name: run all tests
         run: make test-all
   docker-build-publish:
