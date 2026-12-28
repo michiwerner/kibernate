@@ -1,12 +1,25 @@
 name: Kibernate Helm
 on:
   push:
+    branches:
+      - '**'
     paths:
       - 'deployments/helm/**'
+  pull_request:
+    paths:
+      - 'deployments/helm/**'
+
 jobs:
   test:
     runs-on: ubuntu-latest
     name: Test
+    # Run on every PR (as a check) and on every direct push that touches the
+    # chart. Skip push events caused by merging a PR — the PR check already ran.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' &&
+        !contains(github.event.head_commit.message, 'Merge pull request') &&
+        !contains(github.event.head_commit.message, '(#'))
     steps:
       - name: checkout
         uses: actions/checkout@v3
@@ -18,5 +31,3 @@ jobs:
         run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io/michiwerner --username "${{ github.actor }}" --password-stdin
       - name: helm publish
         run: make helm-publish
-  
-    

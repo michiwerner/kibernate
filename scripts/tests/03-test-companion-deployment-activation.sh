@@ -25,37 +25,23 @@ kubectl expose deployment testtarget-companion2 --port=8080 --target-port=8080
 ./scripts/install-helm-chart.sh -f ./configs/tests/helm/03-test-companion-deployment-activation.yml
 kubectl wait --for=condition=available --timeout=60s deployment/kibernate
 kubectl run -i --rm test --image=curlimages/curl:8.1.1 --restart=Never -- /bin/sh -c "sleep 10; curl 'http://kibernate:8080'; exit 0"
-start=$(date +%s)
-while true; do
-  currentReplicas=$(kubectl get deployments.apps testtarget -o=jsonpath='{.status.availableReplicas}')
-  if [ "$currentReplicas" = "1" ]; then
-    break
-  fi
-  if [ $(($(date +%s) - start)) -gt 60 ]; then
-    echo "Timeout waiting for testtarget to scale up"
-    exit 1
-  fi
-  sleep 1
-done
-while true; do
-  currentReplicas=$(kubectl get deployments.apps testtarget-companion1 -o=jsonpath='{.status.availableReplicas}')
-  if [ "$currentReplicas" = "1" ]; then
-    break
-  fi
-  if [ $(($(date +%s) - start)) -gt 60 ]; then
-    echo "Timeout waiting for testtarget-companion1 to scale up"
-    exit 1
-  fi
-  sleep 1
-done
-while true; do
-  currentReplicas=$(kubectl get deployments.apps testtarget-companion2 -o=jsonpath='{.status.availableReplicas}')
-  if [ "$currentReplicas" = "1" ]; then
-    break
-  fi
-  if [ $(($(date +%s) - start)) -gt 60 ]; then
-    echo "Timeout waiting for testtarget-companion2 to scale up"
-    exit 1
-  fi
-  sleep 1
-done
+wait_for_scale_up() {
+  local deployment=$1
+  local start
+  start=$(date +%s)
+  while true; do
+    local currentReplicas
+    currentReplicas=$(kubectl get deployments.apps "$deployment" -o=jsonpath='{.status.availableReplicas}')
+    if [ "$currentReplicas" = "1" ]; then
+      break
+    fi
+    if [ $(($(date +%s) - start)) -gt 60 ]; then
+      echo "Timeout waiting for $deployment to scale up"
+      exit 1
+    fi
+    sleep 1
+  done
+}
+wait_for_scale_up testtarget
+wait_for_scale_up testtarget-companion1
+wait_for_scale_up testtarget-companion2
