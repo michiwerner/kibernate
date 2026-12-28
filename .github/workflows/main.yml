@@ -2,11 +2,22 @@ name: Kibernate
 on:
   push:
     branches:
-      - main
+      - '**'
+  pull_request:
+
 jobs:
   test:
     runs-on: ubuntu-latest
     name: Test
+    # Run on every PR (as a check) and on every direct push. Skip push events
+    # that are the result of merging a PR — the PR's own check already ran.
+    # Merge commits look like "Merge pull request #N ...", squash merges end
+    # with "(#N)". Rebase merges carry no marker and will still run (acceptable).
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' &&
+        !contains(github.event.head_commit.message, 'Merge pull request') &&
+        !contains(github.event.head_commit.message, '(#'))
     steps:
       - name: checkout
         uses: actions/checkout@v3
@@ -17,7 +28,7 @@ jobs:
   docker-build-publish:
     runs-on: ubuntu-latest
     name: Docker Build & Publish
-    needs: 
+    needs:
       - test
     if: startsWith(github.event.ref, 'refs/tags/v')
     steps:
