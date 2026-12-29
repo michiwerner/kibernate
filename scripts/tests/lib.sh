@@ -8,12 +8,48 @@ dump_kibernate_logs() {
   kubectl logs "deployment/$KIBERNATE_DEPLOYMENT" --tail=200 2>&1 || true
 }
 
-# Removes the kibernate release and waits until its pod is gone. Must run between
-# tests: a leftover controller from a previous test (with its own short idleTimeout)
-# would scale down the next test's freshly created target deployment, and without
-# its companion extensions the companions would never scale down (issue #5).
-uninstall_kibernate() {
-  helm uninstall kibernate --wait 2>/dev/null || true
+# Stops any kibernate controller pod left over from a previous test and waits until
+# it is gone. Must run before a test creates its target deployments: a leftover
+# controller from a previous test (with its own short idleTimeout) would scale
+# down the next test's freshly created target deployment itself, and without its
+# companion extensions the companions would never scale down (issue #5).
+# Only the deployment/pod is deleted — the helm release and service stay, so the
+# service ClusterIP and DNS entry remain stable across tests.
+reset_kibernate() {
+  kubectl delete deployment kibernate --ignore-not-found 2>/dev/null || true
+  local start
+  start=$(date +%s)
+  while kubectl get pods -l app.kubernetes.io/name=kibernate --no-headers 2>/dev/null | grep -q .; do
+    if [ $(( $(date +%s) - start )) -gt 60 ]; then
+      echo "Timeout waiting for leftover kibernate pods to terminate"
+      return 1
+    fi
+    sleep 1
+  done
+}
+
+# Waits until the kibernate pod is ready AND the kibernate service has endpoints,
+# so HTTP requests to http://kibernate:8080 are actually routable. Waiting only for
+# the deployment's available condition is not enough: right after a (re)install
+# the service can still have no endpoints, making connections time out.
+wait_for_kibernate_ready() {
+  local timeout=${1:-120}
+  local start
+  start=$(date +%s)
+  while true; do
+    local ready ips
+    ready=$(kubectl get pods -l app.kubernetes.io/name=kibernate -o=jsonpath='{.items[*].status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)
+    ips=$(kubectl get endpoints kibernate -o=jsonpath='{.subsets[*].addresses[*].ip}' 2>/dev/null)
+    if [ "$ready" = "True" ] && [ -n "$ips" ]; then
+      return 0
+    fi
+    if [ $(( $(date +%s) - start )) -gt "$timeout" ]; then
+      echo "Timeout waiting for kibernate to be ready (pod Ready: '${ready:-<none>}', endpoints: '${ips:-<none>}')"
+      dump_kibernate_logs
+      return 1
+    fi
+    sleep 1
+  done
 }
 
 # Waits until the deployment reports exactly 1 available replica.

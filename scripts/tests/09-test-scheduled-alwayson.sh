@@ -5,7 +5,7 @@ set -eo pipefail
 cd "$(dirname "$0")"/../../
 source "$(dirname "$0")/lib.sh"
 
-uninstall_kibernate
+reset_kibernate
 
 function finally() {
   set +eo pipefail
@@ -18,7 +18,7 @@ trap finally EXIT
 kubectl create deployment testtarget --image=nginxinc/nginx-unprivileged:latest --replicas=0 --port=8080
 kubectl expose deployment testtarget --port=8080 --target-port=8080
 ./scripts/install-helm-chart.sh -f ./configs/tests/helm/09-test-scheduled-alwayson.yml
-kubectl wait --for=condition=available --timeout=60s deployment/kibernate
+wait_for_kibernate_ready
 
 # no HTTP request is made: the scheduledAlwaysOn extension (autostart, window covers
 # the whole day) scales the target up on its own
