@@ -9,7 +9,7 @@ reset_kibernate
 
 function finally() {
   set +eo pipefail
-  uninstall_kibernate
+  reset_kibernate
   kubectl delete pod test > /dev/null 2>&1 # this will fail under normal circumstances, thus all outputs are hidden
   kubectl delete deployment testtarget
   kubectl delete deployment testtarget-companion1

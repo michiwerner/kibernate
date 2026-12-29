@@ -9,7 +9,7 @@ reset_kibernate
 
 function finally() {
   set +eo pipefail
-  uninstall_kibernate
+  reset_kibernate
   kubectl delete deployment testtarget
   kubectl delete deployment testtarget-companion1
   kubectl delete deployment testtarget-companion2

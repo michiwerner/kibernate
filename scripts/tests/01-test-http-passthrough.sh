@@ -7,12 +7,9 @@ source "$(dirname "$0")/lib.sh"
 
 reset_kibernate
 
-reset_kibernate
-
 function finally() {
   set +eo pipefail
-  uninstall_kibernate
-  uninstall_kibernate
+  reset_kibernate
   kubectl delete deployment testtarget
   kubectl delete service testtarget
 }
