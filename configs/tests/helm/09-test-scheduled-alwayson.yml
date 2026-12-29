@@ -1,0 +1,19 @@
+kibernate:
+  version: 0
+  link:
+    type: http
+    listenPort: 8080
+    servicePort: 8080
+    serviceName: testtarget
+  middlewares: []
+  extensions:
+    - type: scheduledAlwaysOn
+      fromUTC: 00:00:00
+      toUTC: 23:59:59
+      weekdays: Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday
+      autostart: "true"
+  controller:
+    type: deployment
+    namespace: default
+    deployment: testtarget
+    idleTimeout: 00:00:10

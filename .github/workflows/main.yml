@@ -21,6 +21,12 @@ jobs:
     steps:
       - name: checkout
         uses: actions/checkout@v3
+      - name: setup dotnet
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: 7.0.x
+      - name: run unit tests
+        run: make unit-test
       - name: install kind
         run: curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.24.0/kind-linux-amd64 && chmod +x ./kind && sudo mv ./kind /usr/local/bin/kind
       - name: run all tests

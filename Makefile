@@ -1,3 +1,6 @@
+unit-test:
+	dotnet test tests/Kibernate.Tests/Kibernate.Tests.csproj -c Release
+
 deploy-testtarget:
 	./scripts/deploy-testtarget.sh
 
@@ -10,14 +13,17 @@ prepare-testing-env:
 tear-down-testing-env:
 	./scripts/tear-down-testing-env.sh
 
-# NOTE: 05-test-companion-deployment-deactivation is temporarily excluded from
-# test-all — see issue "test 05: companion deployment never scales down (flaky
-# timeout in CI)". Run it manually with `make 05-test-companion-deployment-deactivation`.
 test-all: prepare-testing-env docker-build \
 	01-test-http-passthrough \
 	02-test-http-activation \
 	03-test-companion-deployment-activation \
 	04-test-http-deactivation \
+	05-test-companion-deployment-deactivation \
+	06-test-nonewaiter \
+	07-test-fixedresponse \
+	08-test-loadingwaiter \
+	09-test-scheduled-alwayson \
+	10-test-none-controller \
 	tear-down-testing-env
 
 docker-build:
@@ -40,15 +46,30 @@ endif
 
 01-test-http-passthrough:
 	./scripts/tests/01-test-http-passthrough.sh
-	
+
 02-test-http-activation:
 	./scripts/tests/02-test-http-activation.sh
-	
+
 03-test-companion-deployment-activation:
 	./scripts/tests/03-test-companion-deployment-activation.sh
-	
+
 04-test-http-deactivation:
 	./scripts/tests/04-test-http-deactivation.sh
-	
+
 05-test-companion-deployment-deactivation:
 	./scripts/tests/05-test-companion-deployment-deactivation.sh
+
+06-test-nonewaiter:
+	./scripts/tests/06-test-nonewaiter.sh
+
+07-test-fixedresponse:
+	./scripts/tests/07-test-fixedresponse.sh
+
+08-test-loadingwaiter:
+	./scripts/tests/08-test-loadingwaiter.sh
+
+09-test-scheduled-alwayson:
+	./scripts/tests/09-test-scheduled-alwayson.sh
+
+10-test-none-controller:
+	./scripts/tests/10-test-none-controller.sh

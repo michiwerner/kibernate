@@ -41,7 +41,9 @@ public class CompanionDeploymentExtension : IExtension
     
     private TimeSpan? _delayStop;
     
-    private Kubernetes _client = new Kubernetes(KubernetesClientConfiguration.InClusterConfig());
+    private Kubernetes? _client;
+
+    private Kubernetes Client => _client ??= new Kubernetes(KubernetesClientConfiguration.InClusterConfig());
     
     public CompanionDeploymentExtension(ComponentConfig config, ILogger logger)
     {
@@ -84,7 +86,7 @@ public class CompanionDeploymentExtension : IExtension
             case ControllerEventType.ActivationRequested:
             {
                 _currentGeneration = Guid.NewGuid();
-                var deploymentScale = await _client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
+                var deploymentScale = await Client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
                 if ((deploymentScale.Spec.Replicas ?? 0) < 1)
                 {
                     _logger.LogInformation("Activating companion deployment {deployment} in namespace {namespace}", _config["deployment"], _config["namespace"]);
@@ -104,13 +106,13 @@ public class CompanionDeploymentExtension : IExtension
                             await Task.Delay(_delayStart.Value);
                             if (myGeneration.Equals(_currentGeneration.ToString()))
                             {
-                                await _client.PatchNamespacedDeploymentScaleAsync(new V1Patch(deploymentScalePatch, V1Patch.PatchType.JsonPatch), _config["deployment"], _config["namespace"]);
+                                await Client.PatchNamespacedDeploymentScaleAsync(new V1Patch(deploymentScalePatch, V1Patch.PatchType.JsonPatch), _config["deployment"], _config["namespace"]);
                             }
                         });
                     }
                     else
                     {
-                        await _client.PatchNamespacedDeploymentScaleAsync(new V1Patch(deploymentScalePatch, V1Patch.PatchType.JsonPatch), _config["deployment"], _config["namespace"]);
+                        await Client.PatchNamespacedDeploymentScaleAsync(new V1Patch(deploymentScalePatch, V1Patch.PatchType.JsonPatch), _config["deployment"], _config["namespace"]);
                         if (_headStart.HasValue)
                         {
                             await Task.Delay(_headStart.Value);
@@ -124,7 +126,7 @@ public class CompanionDeploymentExtension : IExtension
             {
                 _currentGeneration = Guid.NewGuid();
                 var deploymentScale =
-                    await _client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
+                    await Client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
                 if ((deploymentScale.Spec.Replicas ?? 0) > 0)
                 {
                     _logger.LogInformation("Deactivating companion deployment {deployment} in namespace {namespace}",
@@ -145,13 +147,13 @@ public class CompanionDeploymentExtension : IExtension
                             await Task.Delay(_delayStop.Value);
                             if (myGeneration.Equals(_currentGeneration.ToString()))
                             {
-                                await _client.PatchNamespacedDeploymentScaleAsync(new V1Patch(deploymentScalePatch, V1Patch.PatchType.JsonPatch), _config["deployment"], _config["namespace"]);
+                                await Client.PatchNamespacedDeploymentScaleAsync(new V1Patch(deploymentScalePatch, V1Patch.PatchType.JsonPatch), _config["deployment"], _config["namespace"]);
                             }
                         });
                     }
                     else
                     {
-                        await _client.PatchNamespacedDeploymentScaleAsync(new V1Patch(deploymentScalePatch, V1Patch.PatchType.JsonPatch), _config["deployment"], _config["namespace"]);
+                        await Client.PatchNamespacedDeploymentScaleAsync(new V1Patch(deploymentScalePatch, V1Patch.PatchType.JsonPatch), _config["deployment"], _config["namespace"]);
                         if (_headStop.HasValue)
                         {
                             await Task.Delay(_headStop.Value); 
