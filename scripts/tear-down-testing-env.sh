@@ -2,4 +2,4 @@
 
 set -eo pipefail
 
-minikube delete -p kibernate-test
+kind delete cluster --name kibernate-test

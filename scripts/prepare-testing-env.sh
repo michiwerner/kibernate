@@ -2,5 +2,4 @@
 
 set -eo pipefail
 
-minikube start --driver=docker -p kibernate-test
-minikube profile kibernate-test
+kind create cluster --name kibernate-test --image kindest/node:v1.30.0
