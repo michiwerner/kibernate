@@ -41,7 +41,9 @@ public class DeploymentController : IController, IRunnable
 
     private ComponentConfig _config;
 
-    private Kubernetes _client = new Kubernetes(KubernetesClientConfiguration.InClusterConfig());
+    private Kubernetes? _client;
+
+    private Kubernetes Client => _client ??= new Kubernetes(KubernetesClientConfiguration.InClusterConfig());
 
     public DeploymentController(ComponentConfig config, ILogger logger, IExtension extensions)
     {
@@ -88,7 +90,7 @@ public class DeploymentController : IController, IRunnable
             await _prepareAsync(ControllerEventType.ActivationRequested);
             return;
         }
-        var deploymentScale = await _client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
+        var deploymentScale = await Client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
         await UpdateStatusAsync(deploymentScale);
         if (Status == ControllerStatus.Ready || Status == ControllerStatus.Activating)
         {
@@ -106,7 +108,7 @@ public class DeploymentController : IController, IRunnable
          } 
         ]";
         var deploymentScalePatch = new V1Patch(deploymentScalePatchJson, V1Patch.PatchType.JsonPatch);
-        await _client.PatchNamespacedDeploymentScaleAsync(deploymentScalePatch, _config["deployment"], _config["namespace"]);
+        await Client.PatchNamespacedDeploymentScaleAsync(deploymentScalePatch, _config["deployment"], _config["namespace"]);
         await UpdateStatusAsync();
     }
 
@@ -118,7 +120,7 @@ public class DeploymentController : IController, IRunnable
             await _prepareAsync(ControllerEventType.DeactivationRequested);
             return;
         }
-        var deploymentScale = await _client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
+        var deploymentScale = await Client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
         await UpdateStatusAsync(deploymentScale);
         if (Status == ControllerStatus.Deactivating || Status == ControllerStatus.Deactivated)
         {
@@ -135,7 +137,7 @@ public class DeploymentController : IController, IRunnable
          } 
         ]";
         var deploymentScalePatch = new V1Patch(deploymentScalePatchJson, V1Patch.PatchType.JsonPatch);
-        await _client.PatchNamespacedDeploymentScaleAsync(deploymentScalePatch, _config["deployment"], _config["namespace"]);
+        await Client.PatchNamespacedDeploymentScaleAsync(deploymentScalePatch, _config["deployment"], _config["namespace"]);
         await UpdateStatusAsync();
     }
     
@@ -167,7 +169,7 @@ public class DeploymentController : IController, IRunnable
     {
         if (deploymentScale == null)
         {
-            deploymentScale = await _client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
+            deploymentScale = await Client.ReadNamespacedDeploymentScaleAsync(_config["deployment"], _config["namespace"]);
         }
 
         if (deploymentScale.Status.Replicas > 0 && (deploymentScale.Spec.Replicas ?? 0) > 0)

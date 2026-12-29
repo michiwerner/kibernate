@@ -24,9 +24,9 @@ src/                     C# source — single project (kibernate.csproj / kibern
 configs/                 testing.yml + per-test Helm value overrides
 deployments/helm/        Helm chart (kibernate-chart)
 package/docker/          Dockerfile (multi-stage, .NET 7)
-scripts/                 Shell scripts for local testing (minikube), Docker, Helm
+scripts/                 Shell scripts for local testing (kind cluster), Docker, Helm
 Makefile                 make targets: test-all, docker-build, helm-lint, helm-package, etc.
-.github/workflows/       CI: minikube-based integration tests on push to main; GHCR publish on tags
+.github/workflows/       CI: unit tests + kind-based integration tests; GHCR publish on tags
 ```
 
 ## Architecture in one paragraph
@@ -43,12 +43,12 @@ replica based on activity and an `idleTimeout`. Extensions can hook into status 
 
 ```bash
 dotnet build kibernate.csproj -c Release     # build
-make test-all                                # full minikube integration test suite (needs minikube + helm)
+make test-all                                # full kind integration test suite (needs kind + helm + docker)
 make helm-lint                               # helm lint --strict
 make docker-build                            # local docker build
 ```
 
-CI (`.github/workflows/main.yml`) runs `make test-all` on every push to `main` using minikube.
+CI (`.github/workflows/main.yml`) runs `make unit-test` and `make test-all` on every push/PR using a kind cluster.
 Docker images are published to `ghcr.io/michiwerner/kibernate` on `v*` tags.
 
 ## Conventions
@@ -61,8 +61,10 @@ Docker images are published to `ghcr.io/michiwerner/kibernate` on `v*` tags.
   (Copyright 2023 Michael Werner). Match it in new files.
 - **No new dependencies** unless already present in `kibernate.csproj`
   (KubernetesClient, YamlDotNet, Yarp.ReverseProxy, nClam).
-- **Tests** are shell-based integration tests under `scripts/tests/`, driven by minikube; there
-  is no unit-test project.
+- **Tests:** unit tests live in `tests/Kibernate.Tests` (xUnit, run with `make unit-test` /
+  `dotnet test`); end-to-end tests are shell scripts under `scripts/tests/` (`01`–`10`), driven
+  by a kind cluster via `make test-all`. Shared e2e helpers (scale-up/scale-down waits) are in
+  `scripts/tests/lib.sh`.
 - **Branching:** work on `vibe/<slug>-<suffix>` branches; target PRs at `main`.
 
 ## Component types (for config-driven wiring)

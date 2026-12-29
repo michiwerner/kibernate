@@ -1,0 +1,20 @@
+kibernate:
+  version: 0
+  link:
+    type: http
+    listenPort: 8080
+    servicePort: 8080
+    serviceName: testtarget
+  middlewares:
+    - type: activity
+      default: include
+    - type: loadingWaiter
+      default: include
+      contentType: text/html
+      content: <h1>Loading...</h1>
+  extensions: []
+  controller:
+    type: deployment
+    namespace: default
+    deployment: testtarget
+    idleTimeout: 01:00:00

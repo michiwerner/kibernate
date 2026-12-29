@@ -30,7 +30,7 @@ limitations under the License.**
   - Controller: `deployment` (scales a K8s Deployment 0↔1), `none`
   - Middlewares: `activity`, `fixedresponse`, `connectwaiter`, `loadingwaiter`, `nonewaiter`, `uploadsavscanner`
   - Extensions: `readinesscheck`, `companiondeployment`, `scheduledalwayson`
-- **Tests:** 5 shell-based integration tests (`scripts/tests/01..05`) run against minikube via `make test-all`. No unit tests.
+- **Tests:** xUnit unit tests in `tests/Kibernate.Tests` (`make unit-test`) plus 10 shell-based integration tests (`scripts/tests/01..10`) run against a kind cluster via `make test-all`.
 - **Build:** `dotnet build kibernate.csproj -c Release`; Docker multi-stage build in `package/docker/Dockerfile`; `make` targets for test/build/helm.
 - **Config:** Runtime config at `/etc/kibernate/kibernate.yml` (YAML, underscored keys), rendered by the Helm chart ConfigMap from `deployments/helm/kibernate-chart/values.yaml`.
 - **See `AGENTS.md`** for agent-oriented instructions (layout, conventions, component types).

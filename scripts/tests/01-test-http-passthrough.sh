@@ -3,9 +3,13 @@
 set -eo pipefail
 
 cd "$(dirname "$0")"/../../
+source "$(dirname "$0")/lib.sh"
+
+reset_kibernate
 
 function finally() {
   set +eo pipefail
+  reset_kibernate
   kubectl delete deployment testtarget
   kubectl delete service testtarget
 }
@@ -15,6 +19,6 @@ kubectl create deployment testtarget --image=nginxinc/nginx-unprivileged:latest 
 kubectl expose deployment testtarget --port=8080 --target-port=8080
 ./scripts/install-helm-chart.sh -f ./configs/tests/helm/01-test-http-passthrough.yml
 kubectl wait --for=condition=available --timeout=60s deployment/testtarget
-kubectl wait --for=condition=available --timeout=60s deployment/kibernate
+wait_for_kibernate_ready
 
-kubectl run -i --rm test --image=curlimages/curl:8.1.1 --restart=Never -- /bin/sh -c "set -eo pipefail; sleep 10; curl 'http://kibernate:8080' | tee > /tmp/curl_out.txt; echo; cat /tmp/curl_out.txt | grep 'Thank you for using nginx.'"
+kubectl run -i --rm test --image=curlimages/curl:8.1.1 --restart=Never -- /bin/sh -c "set -eo pipefail; sleep 10; curl --connect-timeout 5 'http://kibernate:8080' | tee > /tmp/curl_out.txt; echo; cat /tmp/curl_out.txt | grep 'Thank you for using nginx.'"
