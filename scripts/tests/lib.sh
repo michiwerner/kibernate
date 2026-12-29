@@ -37,24 +37,26 @@ wait_for_scale_up() {
   done
 }
 
-# Waits until the deployment has scaled back down from 1 available replica.
-# First confirms the deployment actually reached 1 available replica: right after
-# `kubectl create --replicas=1` the field is empty (or 0), and an empty value would
-# make a bare `!= "1"` check pass instantly without verifying anything.
+# Waits until kibernate has scaled the deployment down to 0 replicas. Uses
+# spec.replicas (not status.availableReplicas) as the condition: the deployment is
+# created with --replicas=1, so spec.replicas starts at 1 and only kibernate's
+# patch moves it to 0 — an empty/0 availableReplicas at creation can never satisfy
+# this, so the check cannot false-pass. Also waits until no replica is available
+# anymore, so the test verifies the pods are actually gone.
 wait_for_scale_down() {
   local deployment=$1
   local timeout=${2:-120}
-  wait_for_scale_up "$deployment" "$timeout" || return 1
   local start
   start=$(date +%s)
   while true; do
-    local current
+    local spec current
+    spec=$(kubectl get deployments.apps "$deployment" -o=jsonpath='{.spec.replicas}')
     current=$(kubectl get deployments.apps "$deployment" -o=jsonpath='{.status.availableReplicas}')
-    if [ "$current" != "1" ]; then
+    if [ "$spec" = "0" ] && [ "$current" != "1" ]; then
       return 0
     fi
     if [ $(( $(date +%s) - start )) -gt "$timeout" ]; then
-      echo "Timeout waiting for $deployment to scale down (last availableReplicas: '${current:-<empty>}')"
+      echo "Timeout waiting for $deployment to scale down (spec.replicas: '${spec:-<empty>}', availableReplicas: '${current:-<empty>}')"
       dump_kibernate_logs
       return 1
     fi
