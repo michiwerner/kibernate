@@ -5,8 +5,11 @@ set -eo pipefail
 cd "$(dirname "$0")"/../../
 source "$(dirname "$0")/lib.sh"
 
+uninstall_kibernate
+
 function finally() {
   set +eo pipefail
+  uninstall_kibernate
   kubectl delete pod test > /dev/null 2>&1 # this will fail under normal circumstances, thus all outputs are hidden
   kubectl delete deployment testtarget
   kubectl delete service testtarget
@@ -23,4 +26,4 @@ kubectl run -i --rm test --image=curlimages/curl:8.1.1 --restart=Never -- /bin/s
 
 # the request above triggered activation; once ready, requests pass through to nginx
 wait_for_scale_up testtarget
-kubectl run -i --rm test --image=curlimages/curl:8.1.1 --restart=Never -- /bin/sh -c "set -eo pipefail; sleep 5; curl -s 'http://kibernate:8080' | grep 'Thank you for using nginx.'"
+kubectl run -i --rm test --image=curlimages/curl:8.1.1 --restart=Never -- /bin/sh -c "set -eo pipefail; sleep 15; curl -s 'http://kibernate:8080' | grep 'Thank you for using nginx.'"

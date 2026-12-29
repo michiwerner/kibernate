@@ -5,8 +5,11 @@ set -eo pipefail
 cd "$(dirname "$0")"/../../
 source "$(dirname "$0")/lib.sh"
 
+uninstall_kibernate
+
 function finally() {
   set +eo pipefail
+  uninstall_kibernate
   kubectl delete deployment testtarget
   kubectl delete deployment testtarget-companion1
   kubectl delete deployment testtarget-companion2

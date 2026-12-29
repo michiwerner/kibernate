@@ -8,6 +8,14 @@ dump_kibernate_logs() {
   kubectl logs "deployment/$KIBERNATE_DEPLOYMENT" --tail=200 2>&1 || true
 }
 
+# Removes the kibernate release and waits until its pod is gone. Must run between
+# tests: a leftover controller from a previous test (with its own short idleTimeout)
+# would scale down the next test's freshly created target deployment, and without
+# its companion extensions the companions would never scale down (issue #5).
+uninstall_kibernate() {
+  helm uninstall kibernate --wait 2>/dev/null || true
+}
+
 # Waits until the deployment reports exactly 1 available replica.
 wait_for_scale_up() {
   local deployment=$1
